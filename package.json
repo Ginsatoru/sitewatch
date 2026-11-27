@@ -54,6 +54,7 @@
       "createDesktopShortcut": true,
       "shortcutName": "SiteWatch",
       "installerSidebar": "assets/sidebar.bmp",
+      "artifactName": "SiteWatch-Setup-${version}.${ext}",
       "uninstallerSidebar": "assets/sidebar.bmp"
     },
     "publish": [

@@ -36,10 +36,20 @@ jobs:
         if: steps.version.outputs.new == 'true'
         run: npm ci
 
-      - name: Build and publish v${{ steps.version.outputs.version }}
+      - name: Build v${{ steps.version.outputs.version }}
         if: steps.version.outputs.new == 'true'
+        run: |
+          npx vite build
+          npx electron-builder --win nsis --publish never
+
+      # The release (and its tag) is created here in one step; electron-builder's own publishing
+      # can fail with "Published releases must have a valid tag"
+      - name: Publish release v${{ steps.version.outputs.version }}
+        if: steps.version.outputs.new == 'true'
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npx vite build
-          npx electron-builder --win nsis --publish always
+          V=${{ steps.version.outputs.version }}
+          gh release create "v$V" --target "$GITHUB_SHA" --title "SiteWatch $V" --notes "SiteWatch $V" \
+            "release/SiteWatch-Setup-$V.exe" "release/SiteWatch-Setup-$V.exe.blockmap" "release/latest.yml"
