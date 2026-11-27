@@ -51,7 +51,13 @@ export default function Sidebar({ page, onNavigate, status, wp, team, admin, upd
         })}
       </nav>
 
-      <div className="mt-auto rounded-xl2 bg-card p-4">
+      {/* Downloads happen in the background; the button only appears once the new version is ready */}
+      {update?.state === 'ready' && (
+        <Button variant="primary" icon={RefreshCw} className="mb-3 mt-auto w-full" onClick={() => api.update.install()}>
+          Restart to update
+        </Button>
+      )}
+      <div className={`${update?.state === 'ready' ? '' : 'mt-auto'} rounded-xl2 bg-card p-4`}>
         <p className="text-[15px] font-semibold">{paused ? 'Monitoring paused' : 'Monitoring active'}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted">
           {paused ? 'Paused for the whole team until someone resumes.' : 'The team server checks every site, even when this PC is off.'}
@@ -63,14 +69,6 @@ export default function Sidebar({ page, onNavigate, status, wp, team, admin, upd
         )}
       </div>
 
-      {update?.state === 'ready' && (
-        <Button variant="primary" icon={RefreshCw} className="mt-3 w-full" onClick={() => api.update.install()}>
-          Restart to update
-        </Button>
-      )}
-      {update?.state === 'downloading' && (
-        <p className="mt-3 px-2 text-xs text-muted">Downloading update {update.version} ({update.percent || 0}%)</p>
-      )}
 
       {team?.joined && (
         <div className="mt-3 flex items-center gap-2 px-2">
