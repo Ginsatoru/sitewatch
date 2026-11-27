@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<script>
+  // Audio outputs, excluding Windows' "default"/"communications" aliases of real devices
+  window.outputs = async () => (await navigator.mediaDevices.enumerateDevices())
+    .filter((d) => d.kind === 'audiooutput' && d.deviceId && !['default', 'communications'].includes(d.deviceId))
+    .map((d, i) => ({ id: d.deviceId, label: d.label || `Output ${i + 1}` }));
+
+  // Plays on the output whose label matches, or the system default if none/not found
+  window.play = async (src, label) => {
+    const a = new Audio(src);
+    const dev = label && (await outputs()).find((d) => d.label === label);
+    if (dev) await a.setSinkId(dev.id).catch(() => {});
+    await a.play();
+    await new Promise((r) => { a.onended = a.onerror = r; setTimeout(r, 15000); });
+  };
+</script>
