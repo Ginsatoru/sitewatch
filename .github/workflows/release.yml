@@ -32,6 +32,16 @@ jobs:
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if gh release view "v$V" > /dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
 
+      # Reuse the Electron and NSIS downloads between releases (saves a minute or so)
+      - uses: actions/cache@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: electron-${{ runner.os }}-
+
       - name: Install
         if: steps.version.outputs.new == 'true'
         run: npm ci

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { FolderOpen, Play, RotateCcw } from 'lucide-react';
+import { FolderOpen, Play, RotateCcw, RefreshCw } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
-import { Card, Toggle, Select, IconButton } from '../components/ui';
+import { Card, Toggle, Select, IconButton, Button } from '../components/ui';
 import { api } from '../lib/api';
 
 const Row = ({ title, text, children }) => (
@@ -63,7 +63,15 @@ function SoundField({ type, value, onSave }) {
   );
 }
 
-export default function Settings({ settings: s, onSave, admin }) {
+const UPDATE_TEXT = {
+  checking: 'Checking for updates',
+  latest: 'You have the latest version',
+  downloading: 'Downloading the new version',
+  ready: 'New version ready, restart from the sidebar',
+  error: 'Could not check for updates',
+};
+
+export default function Settings({ settings: s, onSave, admin, update }) {
   if (!s) return null;
   const set = (key) => (value) => onSave({ [key]: value });
 
@@ -93,6 +101,12 @@ export default function Settings({ settings: s, onSave, admin }) {
           <Group title="Appearance">
             <Row title="Theme">
               <Select className="w-32" value={s.theme} onChange={set('theme')} options={[['dark', 'Dark'], ['light', 'Light']]} />
+            </Row>
+          </Group>
+
+          <Group title="App">
+            <Row title={`SiteWatch ${update?.current || update?.version || ''}`} text={UPDATE_TEXT[update?.state] || 'Updates install automatically'}>
+              <Button icon={RefreshCw} busy={update?.state === 'checking'} disabled={['downloading', 'ready'].includes(update?.state)} onClick={() => api.update.check()}>Check for updates</Button>
             </Row>
           </Group>
         </div>

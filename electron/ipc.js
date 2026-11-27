@@ -120,6 +120,7 @@ function register({ onSettings, quitForUpdate = () => {} }) {
 
   handle('status:get', () => team.summary());
   handle('update:status', () => require('./updater').status);
+  handle('update:check', () => require('./updater').check());
   handle('update:install', () => { quitForUpdate(); require('./updater').install(); });
   handle('engine:pauseAll', () => send('POST', '/pause-all'));
   handle('engine:resumeAll', () => send('POST', '/resume-all'));

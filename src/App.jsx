@@ -123,7 +123,7 @@ export default function App() {
           </div>
         )}
         <div key={page} className="page-in">
-          <Page monitors={monitors} status={status} settings={settings} actions={actions} onNavigate={setPage} onSave={saveSettings} wp={wp} team={team} loading={!!team?.joined && !team.loaded} admin={!!team?.admin} notify={setToast} />
+          <Page monitors={monitors} status={status} settings={settings} actions={actions} onNavigate={setPage} onSave={saveSettings} wp={wp} team={team} loading={!!team?.joined && !team.loaded} admin={!!team?.admin} update={update} notify={setToast} />
         </div>
       </main>
 

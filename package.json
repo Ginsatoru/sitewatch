@@ -1,6 +1,6 @@
 {
   "name": "sitewatch",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "repository": "https://github.com/Ginsatoru/sitewatch",
   "description": "Local desktop website uptime monitor",
   "main": "electron/main.js",

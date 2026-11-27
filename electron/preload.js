@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld('sitewatch', {
   update: {
     status: call('update:status'),
     install: call('update:install'),
+    check: call('update:check'),
     onChange: on('update:status'),
   },
   status: call('status:get'),

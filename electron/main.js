@@ -119,6 +119,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(DEV_URL)) e.preventDefault(); });
 
   win.once('ready-to-show', () => win.show());
+  win.on('show', () => updater.check()); // opening the window checks for a new version straight away
   win.on('close', (e) => {
     // Closing the dashboard keeps monitoring running in the tray
     if (!quitting && db.settings.get().tray) { e.preventDefault(); win.hide(); }
