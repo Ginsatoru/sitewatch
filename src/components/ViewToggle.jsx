@@ -4,7 +4,7 @@ import { Skeleton } from './ui';
 import { LayoutGrid, List } from 'lucide-react';
 
 // Remembers list or card view per page on this PC
-export function useView(key, fallback = 'list') {
+export function useView(key, fallback = 'grid') {
   const [view, setView] = useState(() => localStorage.getItem(`view:${key}`) || fallback);
   return [view, (v) => { localStorage.setItem(`view:${key}`, v); setView(v); }];
 }
