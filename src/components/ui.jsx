@@ -13,7 +13,7 @@ const VARIANTS = {
 export function Button({ variant = 'secondary', icon: Icon, busy, className = '', children, ...props }) {
   return (
     <button
-      className={`relative inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-medium transition-all duration-150 active:scale-[0.97] ${busy ? 'cursor-default' : 'disabled:opacity-50'} ${VARIANTS[variant]} ${className}`}
+      className={`relative inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-medium press ${busy ? 'cursor-default' : 'disabled:opacity-50'} ${VARIANTS[variant]} ${className}`}
       {...props}
       disabled={busy || props.disabled}
     >
@@ -35,7 +35,7 @@ export function IconButton({ icon: Icon, label, spin, className = '', ...props }
     <button
       title={label}
       aria-label={label}
-      className={`grid h-8 w-8 place-items-center rounded-full text-muted transition-all duration-150 hover:bg-raised hover:text-fg active:scale-90 disabled:opacity-40 ${className}`}
+      className={`grid h-8 w-8 place-items-center rounded-full text-muted press hover:bg-raised hover:text-fg disabled:opacity-40 ${className}`}
       {...props}
     >
       {spin ? <Dots /> : <Icon size={15} strokeWidth={2} />}
@@ -47,16 +47,24 @@ export const Card = ({ className = '', children }) => (
   <section className={`rounded-xl2 bg-card ${className}`}>{children}</section>
 );
 
+// Flips instantly on click, then follows the saved value. If saving fails (onChange rejects) it flips back.
 export function Toggle({ checked, onChange, label }) {
+  const [on, setOn] = useState(checked);
+  useEffect(() => setOn(checked), [checked]);
+  const click = () => {
+    const next = !on;
+    setOn(next);
+    Promise.resolve(onChange(next)).catch(() => setOn(checked));
+  };
   return (
     <button
       role="switch"
-      aria-checked={checked}
+      aria-checked={on}
       aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-brand' : 'bg-line'}`}
+      onClick={click}
+      className={`press relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? 'bg-brand' : 'bg-line'}`}
     >
-      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+      <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-500 ease-[var(--spring)] ${on ? 'translate-x-4' : ''}`} />
     </button>
   );
 }
@@ -123,7 +131,7 @@ export function Select({ value, onChange, options, className = '', onOpen }) {
       </button>
       {open && pos && createPortal(
         <ul ref={list} role="listbox" style={{ position: 'fixed', ...pos }}
-          className="pop-in z-[60] max-h-[300px] max-w-[360px] overflow-y-auto rounded-2xl bg-panel/95 p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-xl">
+          className="menu-in z-[60] max-h-[300px] max-w-[360px] overflow-y-auto rounded-2xl bg-panel/95 p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.35)] ring-1 ring-black/10 backdrop-blur-xl">
           {options.map(([v, label], i) => {
             const selected = i === idx;
             return (
@@ -153,12 +161,20 @@ export function Empty({ icon: Icon, title, text, action }) {
   );
 }
 
+// iOS segmented control: the white pill slides to the selected tab
 export function Tabs({ value, onChange, tabs }) {
+  const box = useRef(null);
+  const [pill, setPill] = useState(null);
+  useEffect(() => {
+    const el = box.current?.querySelector(`[data-tab="${value}"]`);
+    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [value, tabs.length]);
   return (
-    <div className="inline-flex rounded-full bg-raised p-1">
+    <div ref={box} className="relative inline-flex rounded-full bg-raised p-1">
+      {pill && <span className="absolute bottom-1 top-1 rounded-full bg-panel shadow-sm transition-all duration-[600ms] ease-[var(--spring)]" style={pill} />}
       {tabs.map(([id, label]) => (
-        <button key={id} onClick={() => onChange(id)}
-          className={`h-7 rounded-full px-3.5 text-[13px] font-medium transition-colors ${value === id ? 'bg-panel text-fg shadow-sm' : 'text-muted hover:text-fg'}`}>
+        <button key={id} data-tab={id} onClick={() => onChange(id)}
+          className={`relative h-7 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-300 ${value === id ? 'text-fg' : 'text-muted hover:text-fg'}`}>
           {label}
         </button>
       ))}

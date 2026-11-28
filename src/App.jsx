@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { WifiOff, CloudOff, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { WifiOff, X } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import MonitorForm from './components/MonitorForm';
 import MonitorDetails from './components/MonitorDetails';
@@ -11,13 +11,18 @@ import Settings from './pages/Settings';
 import WordPress from './pages/WordPress';
 import Team from './pages/Team';
 import LoginModal from './components/team/LoginModal';
+import ConnectionBanner from './components/ConnectionBanner';
 import AckModal from './components/team/AckModal';
 import { api } from './lib/api';
 
 const PAGES = { overview: Overview, monitors: Monitors, incidents: Incidents, wordpress: WordPress, team: Team, settings: Settings };
 
 export default function App() {
-  const [page, setPage] = useState('overview');
+  const [page, setPageRaw] = useState('overview');
+  // Pages slide up when moving down the sidebar and down when moving up, like iOS navigation
+  const ORDER = ['overview', 'monitors', 'incidents', 'wordpress', 'team', 'settings'];
+  const dir = useRef(1);
+  const setPage = useCallback((p) => setPageRaw((cur) => { dir.current = ORDER.indexOf(p) >= ORDER.indexOf(cur) ? 1 : -1; return p; }), []);
   const [monitors, setMonitors] = useState([]);
   const [status, setStatus] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -29,7 +34,8 @@ export default function App() {
   const [team, setTeam] = useState(null); // joined, connected, me, members
   const [ack, setAck] = useState(null);   // incident being handled
   const [sharing, setSharing] = useState(false);
-  const [update, setUpdate] = useState(null); // app update from GitHub: downloading or ready // admin's one-time 'share this PC's data' step after signing in
+  const [update, setUpdate] = useState(null);
+  const [leaving, setLeaving] = useState(false); // sign-out animation // app update from GitHub: downloading or ready // admin's one-time 'share this PC's data' step after signing in
   const [, tick] = useState(0);
 
   const refresh = useCallback(async () => {
@@ -98,6 +104,9 @@ export default function App() {
   const saveSettings = run(async (patch) => setSettings(await api.settings.set(patch)));
   const toggleAll = quiet(() => (status?.pausedAll ? api.resumeAll() : api.pauseAll()));
 
+  // The faded-out app stays hidden until the sign-in screen takes over (no flash back)
+  useEffect(() => { if (team && !team.joined) setLeaving(false); }, [team]);
+
   // Nothing of the app is shown until signed in
   if (!team) return <div className="h-full bg-black" />;
   if (!team.joined || sharing) return <LoginModal status={team} onShare={() => setSharing(true)} onDone={() => { setSharing(false); refresh(); api.settings.get().then(setSettings); }} />;
@@ -106,23 +115,19 @@ export default function App() {
   const details = monitors.find((m) => m.id === detailsId);
 
   return (
-    <div className="flex h-full gap-3 p-3">
-      <Sidebar page={page} onNavigate={setPage} status={status} wp={wp} team={team} admin={!!team?.admin} update={update} onToggleAll={toggleAll} />
+    <div className={`flex h-full gap-3 p-3 ${leaving ? 'app-out' : 'app-in'}`}>
+      <Sidebar page={page} onNavigate={setPage} status={status} wp={wp} team={team} admin={!!team?.admin} update={update} onToggleAll={toggleAll}
+        onSignOut={() => { setLeaving(true); setTimeout(() => api.team.logout().then(refresh).catch(() => setLeaving(false)), 400); }} />
 
       <main className="min-w-0 flex-1 overflow-y-auto rounded-xl2 bg-panel px-6 py-5">
-        {team?.joined && !team.connected && (
-          <div className="drop-in mb-4 flex items-center gap-3 rounded-xl bg-down/10 px-4 py-3 text-down">
-            <CloudOff size={16} />
-            <p><span className="font-semibold">Can't reach the team server.</span> Showing the last known status until the connection returns.</p>
-          </div>
-        )}
+        <ConnectionBanner joined={!!team?.joined} connected={!!team?.connected} />
         {team?.connected && status?.offline && (
           <div className="drop-in mb-4 flex items-center gap-3 rounded-xl bg-down/10 px-4 py-3 text-down">
             <WifiOff size={16} />
             <p><span className="font-semibold">The team server has lost its internet connection.</span> No sites are marked down until it returns.</p>
           </div>
         )}
-        <div key={page} className="page-in">
+        <div key={page} className="page-in" style={{ '--dy': `${dir.current * 16}px` }}>
           <Page monitors={monitors} status={status} settings={settings} actions={actions} onNavigate={setPage} onSave={saveSettings} wp={wp} team={team} loading={!!team?.joined && !team.loaded} admin={!!team?.admin} update={update} notify={setToast} />
         </div>
       </main>

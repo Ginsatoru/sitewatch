@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, ExternalLink } from 'lucide-react';
 import Modal from './Modal';
 import StatusPill from './StatusPill';
-import { Button, Skeleton, SkeletonRows } from './ui';
+import { Button, Skeleton } from './ui';
 import { api } from '../lib/api';
 import { timeAgo, responseTime, uptime, dateTime } from '../lib/format';
 
@@ -32,11 +32,10 @@ export default function MonitorDetails({ monitor: m, checking, onCheck, onClose 
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-2">
-        <Stat label="HTTP status">{m.last_code ?? '-'}</Stat>
-        <Stat label="Response time">{responseTime(m.last_ms)}</Stat>
-        <Stat label="Last checked">{timeAgo(m.last_checked)}</Stat>
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="Response">{responseTime(m.last_ms)}</Stat>
         <Stat label="Uptime (30d)">{uptime(m.uptime)}</Stat>
+        <Stat label="Checked">{timeAgo(m.last_checked)}</Stat>
       </div>
 
       {m.last_error && (
@@ -47,10 +46,7 @@ export default function MonitorDetails({ monitor: m, checking, onCheck, onClose 
       )}
 
       <div className="mt-5">
-        <div className="mb-2 flex items-center justify-between text-xs text-muted">
-          <span>{history ? `Last ${history.length} checks` : 'Loading checks'}</span>
-          <span>Every {m.interval}s, {m.timeout}s timeout, expects {m.expected}, {m.method}</span>
-        </div>
+        <p className="mb-2 text-xs text-muted">Recent checks</p>
         <div className="flex h-9 items-end gap-[3px]">
           {!history && <Skeleton className="block h-9 w-full" />}
           {history && bars.length === 0 && <p className="text-muted">No checks recorded yet.</p>}
@@ -62,21 +58,6 @@ export default function MonitorDetails({ monitor: m, checking, onCheck, onClose 
               style={{ height: c.ok ? `${Math.max(30, Math.min(100, (c.ms / 1500) * 100))}%` : '100%', maxWidth: 14 }}
             />
           ))}
-        </div>
-        <div className="mt-4 max-h-48 overflow-y-auto rounded-xl bg-card">
-          {!history && <SkeletonRows rows={3} />}
-          <table className="w-full">
-            <tbody>
-              {(history || []).map((c) => (
-                <tr key={c.ts} className="border-b border-divider last:border-0">
-                  <td className="td py-2 text-muted">{dateTime(c.ts)}</td>
-                  <td className="td py-2">{c.code ?? '-'}</td>
-                  <td className="td py-2 text-right">{responseTime(c.ms)}</td>
-                  <td className={`td py-2 ${c.ok ? 'text-up' : 'text-down'}`}>{c.ok ? 'OK' : c.error}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </div>
     </Modal>

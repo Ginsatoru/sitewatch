@@ -21,7 +21,7 @@ export default function Overview({ monitors, status, actions, onNavigate, loadin
         {admin && <Button variant="primary" icon={Plus} onClick={actions.add}>Add monitor</Button>}
       </PageHeader>
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="stagger grid grid-cols-4 gap-3">
         <StatCard highlight icon={CircleCheck} value={val(s.up ?? 0, true)} note={loading ? null : `of ${active} active`} label="Online websites" onOpen={() => onNavigate('monitors')} />
         <StatCard icon={CircleX} value={val(s.down ?? 0)} tone={s.down ? 'down' : undefined} label="Down websites" onOpen={() => onNavigate('incidents')} />
         <StatCard icon={Globe} value={val(s.total ?? 0)} label="Total monitors" onOpen={() => onNavigate('monitors')} />

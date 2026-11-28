@@ -31,7 +31,7 @@ export default function AckModal({ incident: i, onClose, notify }) {
   }
 
   return (
-    <Modal title={i.name} subtitle={`Down since ${dateTime(i.started_at)}, ${duration((i.resolved_at || Date.now()) - i.started_at)}`} onClose={onClose}>
+    <Modal title={i.name} subtitle={`${i.resolved_at ? 'Was down' : 'Down'} for ${duration((i.resolved_at || Date.now()) - i.started_at)}, since ${dateTime(i.started_at)}`} onClose={onClose}>
       <div className="grid gap-4">
           {live && (
             <div>
@@ -53,7 +53,7 @@ export default function AckModal({ incident: i, onClose, notify }) {
         <ol className="max-h-48 space-y-2 overflow-y-auto rounded-xl bg-card p-3">
           {events.map((e, n) => (
             <li key={n} className="flex gap-3 text-[13px]">
-              <span className="w-28 shrink-0 text-muted">{dateTime(e.ts)}</span>
+              <span className="w-32 shrink-0 whitespace-nowrap text-muted">{dateTime(e.ts)}</span>
               <span>{e.member ? <><span className="font-semibold">{e.member}</span> {e.text}</> : <>{EVENT[e.type] || e.type}{e.text ? `: ${e.text}` : ''}</>}</span>
             </li>
           ))}

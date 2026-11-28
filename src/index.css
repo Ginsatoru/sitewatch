@@ -69,17 +69,84 @@ input[type='checkbox'] { accent-color: #0f8abe; width: 15px; height: 15px; curso
   30% { transform: translateY(-4px); opacity: 1; }
 }
 
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes drop-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* ---- Motion: real spring curves (sampled damped-spring physics, like iOS UIKit springs).
+   --ios: critically damped, no overshoot (pages, sheets, cards)
+   --spring: light bounce (pills, menus, toasts, toggles)
+   --spring-snap: quick settle with a hint of bounce (button presses) */
+:root {
+  --ios: linear(0, 0.0278, 0.0943, 0.1805, 0.2741, 0.3673, 0.4555, 0.5362, 0.6082, 0.6714, 0.7261, 0.7729, 0.8125, 0.8458, 0.8737, 0.8968, 0.9159, 0.9317, 0.9446, 0.9552, 0.9638, 0.9708, 0.9765, 0.9812, 0.9849, 0.9879, 0.9903, 0.9922, 0.9938, 0.9951, 0.9961, 0.9969, 0.9975, 0.998, 0.9984, 0.9987, 1);
+  --spring: linear(0, 0.0343, 0.1194, 0.2328, 0.3579, 0.4827, 0.5993, 0.703, 0.7912, 0.8636, 0.9207, 0.9639, 0.9951, 1.0163, 1.0293, 1.0361, 1.0384, 1.0374, 1.0343, 1.0301, 1.0253, 1.0205, 1.016, 1.0119, 1.0084, 1.0056, 1.0033, 1.0016, 1.0003, 0.9995, 0.9989, 0.9986, 0.9985, 0.9986, 0.9987, 0.9988, 1);
+  --spring-snap: linear(0, 0.0361, 0.1224, 0.2335, 0.3523, 0.4678, 0.5737, 0.6666, 0.7453, 0.8103, 0.8625, 0.9034, 0.9348, 0.9583, 0.9753, 0.9873, 0.9955, 1.0008, 1.0039, 1.0056, 1.0062, 1.0062, 1.0058, 1.0051, 1.0044, 1.0036, 1.003, 1.0023, 1.0018, 1.0014, 1);
+  --dy: 14px; /* page slide direction, set per navigation */
+}
 
-.page-in { animation: page-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-.fade-in { animation: fade-in 160ms ease-out; }
-.pop-in { animation: pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1); }
-.toast-in { animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-.drop-in { animation: drop-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes page-in { from { opacity: 0; transform: translateY(var(--dy)) scale(0.985); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fade-in { from { opacity: 0; backdrop-filter: blur(0); } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(36px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes pop-out { to { opacity: 0; transform: translateY(8px) scale(0.96); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes overlay-in { from { opacity: 0; backdrop-filter: blur(0); } to { opacity: 1; backdrop-filter: blur(3px); } }
+.overlay-in { animation: overlay-in 420ms var(--ios) both; }
+@keyframes tab-in { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.tab-in { animation: tab-in 500ms var(--ios) backwards; }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.92) translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 24px) scale(0.92); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.page-in { animation: page-in 650ms var(--ios) backwards; }
+.fade-in { animation: fade-in 380ms var(--ios) both; }
+.pop-in { animation: pop-in 600ms var(--spring) both; }
+.pop-out { animation: pop-out 220ms cubic-bezier(0.4, 0, 1, 1) both; }
+.fade-out { animation: fade-out 200ms ease-in both; }
+.menu-in { animation: menu-in 450ms var(--spring) both; transform-origin: top; }
+.toast-in { animation: toast-in 650ms var(--spring) both; }
+.drop-in { animation: drop-in 420ms var(--ios) backwards; }
+
+/* Cards and table rows arrive one after another. 'backwards' so nothing keeps a transform once done
+   (a lingering transform breaks sticky headers and fixed overlays) */
+.stagger > * { animation: card-in 700ms var(--ios) backwards; }
+main tbody tr { animation: row-in 550ms var(--ios) backwards; }
+.stagger > *:nth-child(2) { animation-delay: 35ms; }  main tbody tr:nth-child(2) { animation-delay: 22ms; }
+.stagger > *:nth-child(3) { animation-delay: 70ms; }  main tbody tr:nth-child(3) { animation-delay: 44ms; }
+.stagger > *:nth-child(4) { animation-delay: 105ms; }  main tbody tr:nth-child(4) { animation-delay: 66ms; }
+.stagger > *:nth-child(5) { animation-delay: 140ms; }  main tbody tr:nth-child(5) { animation-delay: 88ms; }
+.stagger > *:nth-child(6) { animation-delay: 175ms; }  main tbody tr:nth-child(6) { animation-delay: 110ms; }
+.stagger > *:nth-child(7) { animation-delay: 210ms; }  main tbody tr:nth-child(7) { animation-delay: 132ms; }
+.stagger > *:nth-child(8) { animation-delay: 245ms; }  main tbody tr:nth-child(8) { animation-delay: 154ms; }
+.stagger > *:nth-child(9) { animation-delay: 280ms; }  main tbody tr:nth-child(9) { animation-delay: 176ms; }
+.stagger > *:nth-child(10) { animation-delay: 315ms; }  main tbody tr:nth-child(10) { animation-delay: 198ms; }
+.stagger > *:nth-child(11) { animation-delay: 350ms; }  main tbody tr:nth-child(11) { animation-delay: 220ms; }
+.stagger > *:nth-child(12) { animation-delay: 385ms; }  main tbody tr:nth-child(12) { animation-delay: 242ms; }
+.stagger > *:nth-child(13) { animation-delay: 420ms; }  main tbody tr:nth-child(13) { animation-delay: 264ms; }
+.stagger > *:nth-child(14) { animation-delay: 455ms; }  main tbody tr:nth-child(14) { animation-delay: 286ms; }
+.stagger > *:nth-child(15) { animation-delay: 490ms; }  main tbody tr:nth-child(15) { animation-delay: 308ms; }
+.stagger > *:nth-child(16) { animation-delay: 525ms; }  main tbody tr:nth-child(16) { animation-delay: 330ms; }
+.stagger > *:nth-child(n+17) { animation-delay: 525ms; }
+main tbody tr:nth-child(n+17) { animation-delay: 330ms; }
+
+/* Sign in and sign out */
+@keyframes login-bg-in { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+@keyframes login-card-in { from { opacity: 0; transform: translateY(28px) scale(0.94); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes login-out { to { opacity: 0; transform: scale(1.06); filter: blur(12px); } }
+@keyframes app-in { from { opacity: 0; transform: scale(1.03); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes app-out { to { opacity: 0; transform: scale(0.96); filter: blur(10px); } }
+.login-bg-in { animation: login-bg-in 1600ms var(--ios) both; }
+.login-card-in { animation: login-card-in 900ms var(--spring) 150ms both; }
+.login-out { animation: login-out 480ms var(--ios) forwards; }
+.app-in { animation: app-in 800ms var(--ios) backwards; }
+.app-out { animation: app-out 420ms var(--ios) forwards; }
+
+/* Press feel: shrink fast on press, spring back on release */
+.press { transition: background-color 200ms ease, color 200ms ease, opacity 200ms ease, box-shadow 200ms ease, transform 520ms var(--spring-snap); }
+.press:active:not(:disabled) { transform: scale(0.95); transition-duration: 200ms, 200ms, 200ms, 200ms, 90ms; }
+.press-card { transition: background-color 250ms ease, transform 560ms var(--spring-snap); }
+.press-card:active { transform: scale(0.985); transition-duration: 250ms, 120ms; }
+nav button { transition: color 250ms ease, transform 520ms var(--spring-snap); }
+nav button:active { transform: scale(0.96); transition-duration: 250ms, 90ms; }
+/* Smooth colour and size changes everywhere (theme switch, hovers) */
+body { transition: background-color 400ms var(--ios), color 400ms var(--ios); }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

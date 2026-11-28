@@ -24,7 +24,7 @@ export default function ItemTable({ site, type, progress = {}, admin, notify }) 
       setSel([]);
     } catch (err) { notify(err.message); }
   };
-  const setAuto = (file, on) => api.wp.setExcluded({ siteId: site.id, key: `${type}:${file}`, excluded: !on }).catch((e) => notify(e.message));
+  const setAuto = (file, on) => api.wp.setExcluded({ siteId: site.id, key: `${type}:${file}`, excluded: !on }).catch((e) => { notify(e.message); throw e; });
   const flip = (file) => setSel((s) => (s.includes(file) ? s.filter((f) => f !== file) : [...s, file]));
 
   return (
@@ -48,7 +48,6 @@ export default function ItemTable({ site, type, progress = {}, admin, notify }) 
               <th className="th">Name</th>
               <th className="th">Installed</th>
               <th className="th">Latest</th>
-              <th className="th">Status</th>
               <th className="th">Last update</th>
               <th className="th" title="Included in scheduled updates">Auto</th>
               <th className="th" />
@@ -61,10 +60,9 @@ export default function ItemTable({ site, type, progress = {}, admin, notify }) 
               return (
                 <tr key={i.file} className="border-b border-divider last:border-0">
                   <td className="td">{can && <input type="checkbox" aria-label={`Select ${i.name}`} checked={sel.includes(i.file)} onChange={() => flip(i.file)} />}</td>
-                  <td className="td max-w-[260px] truncate font-medium" title={i.file}>{i.name}</td>
+                  <td className="td max-w-[260px] truncate font-medium" title={i.file}>{i.name}{!i.active && <span className="ml-2 text-xs font-normal text-muted">Inactive</span>}</td>
                   <td className="td">{i.version}</td>
                   <td className={`td ${can ? 'font-medium text-brand' : 'text-muted'}`}>{i.update || 'Up to date'}</td>
-                  <td className="td text-muted">{i.active ? 'Active' : 'Inactive'}</td>
                   <td className="td">
                     {last ? <span className="flex items-center gap-2"><JobPill status={last.status} pct={progress[last.id]} />{admin && last.status === 'pending' && <IconButton icon={X} label="Cancel" className="h-6 w-6" onClick={() => api.wp.cancel(last.id).catch((e) => notify(e.message))} />}{last.finished_at && <span className="text-xs text-muted">{timeAgo(last.finished_at)}</span>}</span> : <span className="text-muted">-</span>}
                   </td>

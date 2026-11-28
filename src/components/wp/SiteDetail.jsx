@@ -7,7 +7,6 @@ import { SitePill } from './Pills';
 import ItemTable from './ItemTable';
 import ActivityTable from './ActivityTable';
 import { api } from '../../lib/api';
-import { timeAgo } from '../../lib/format';
 
 const count = (list) => (list || []).filter((i) => i.update && !i.agent && i.active).length;
 const Tab = ({ label, n }) => (
@@ -38,15 +37,13 @@ export default function SiteDetail({ site, checking, progress, queued = 0, admin
     setBusy(false);
   };
   const clearMaintenance = run(async () => notify((await api.wp.clearMaintenance(site.id)).message));
-  const setAuto = (patch) => api.wp.setAuto({ siteId: site.id, plugins: !!site.auto_plugins, themes: !!site.auto_themes, ...patch }).catch((e) => notify(e.message));
+  const setAuto = (patch) => api.wp.setAuto({ siteId: site.id, plugins: !!site.auto_plugins, themes: !!site.auto_themes, ...patch }).catch((e) => { notify(e.message); throw e; });
 
   return (
     <Modal title={site.name} subtitle={site.url} onClose={onClose} width="max-w-6xl">
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <SitePill status={checking ? 'checking' : site.status} error={site.error} />
         {info.wp && <span className="text-muted">WordPress {info.wp}</span>}
-        {info.php && <span className="text-muted">PHP {info.php}</span>}
-        <span className="text-muted">Checked {timeAgo(site.last_check)}</span>
         <div className="ml-auto flex gap-2">
           {admin && queued > 0 && <Button variant="ghost" icon={X} onClick={() => api.wp.cancelAll({ siteId: site.id }).then((n) => notify(`${n} queued update${n === 1 ? '' : 's'} cancelled`)).catch((e) => notify(e.message))}>Cancel queued</Button>}
           <Button variant="ghost" icon={ExternalLink} onClick={() => window.open(site.url)}>Open site</Button>
@@ -65,6 +62,7 @@ export default function SiteDetail({ site, checking, progress, queued = 0, admin
         ]} />
       </div>
 
+      <div key={tab} className="tab-in">
       {(tab === 'plugins' || tab === 'themes') && (info.plugins
         ? <ItemTable key={tab} site={site} type={tab === 'themes' ? 'theme' : 'plugin'} progress={progress} admin={admin} notify={notify} />
         : <p className="py-10 text-center text-muted">Connect the site to see its {tab}.</p>)}
@@ -98,6 +96,7 @@ export default function SiteDetail({ site, checking, progress, queued = 0, admin
           </Row>
         </div>
       )}
+      </div>
       {confirm && (
         <Confirm title="Clear history?" text="Finished entries for this website will be removed. Running and queued updates are kept." action="Clear"
           onConfirm={() => api.wp.clearJobs({ siteId: site.id }).then(() => setJobs([])).catch((e) => notify(e.message))} onClose={() => setConfirm(false)} />

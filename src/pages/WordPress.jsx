@@ -138,10 +138,11 @@ function Schedule({ wp, admin, notify }) {
   const [s, setS] = useState(null);
   useEffect(() => { api.wp.schedule().then(setS).catch(() => {}); }, [wp]);
   if (!s) return <div className="p-3"><SkeletonRows rows={6} /></div>;
-  const save = (patch) => api.wp.setSchedule(patch).then(setS).catch((e) => notify(e.message));
+  const save = (patch) => api.wp.setSchedule(patch).then(setS).catch((e) => { notify(e.message); throw e; });
+  const quiet = (patch) => save(patch).catch(() => {}); // fields that don't need to roll back
   const num = (key, min, max) => (
     <input className="input w-24 text-right" type="number" min={min} max={max} defaultValue={s[key]} key={s[key]}
-      onBlur={(e) => Number(e.target.value) !== s[key] && save({ [key]: Number(e.target.value) })}
+      onBlur={(e) => Number(e.target.value) !== s[key] && quiet({ [key]: Number(e.target.value) })}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
   );
   return (
@@ -152,10 +153,10 @@ function Schedule({ wp, admin, notify }) {
         </Row>
         <Row title="Update plugins" text="Per site and per plugin choices still apply"><Toggle label="Update plugins" checked={s.wpAutoPlugins} onChange={(v) => save({ wpAutoPlugins: v })} /></Row>
         <Row title="Update themes" text="Runs separately from plugins, per site"><Toggle label="Update themes" checked={s.wpAutoThemes} onChange={(v) => save({ wpAutoThemes: v })} /></Row>
-        <Row title="Frequency"><Select className="w-32" value={s.wpFrequency} onChange={(v) => save({ wpFrequency: v })} options={[['daily', 'Daily'], ['weekly', 'Weekly']]} /></Row>
-        {s.wpFrequency === 'weekly' && <Row title="Day"><Select className="w-36" value={s.wpDay} onChange={(v) => save({ wpDay: Number(v) })} options={DAYS} /></Row>}
+        <Row title="Frequency"><Select className="w-32" value={s.wpFrequency} onChange={(v) => quiet({ wpFrequency: v })} options={[['daily', 'Daily'], ['weekly', 'Weekly']]} /></Row>
+        {s.wpFrequency === 'weekly' && <Row title="Day"><Select className="w-36" value={s.wpDay} onChange={(v) => quiet({ wpDay: Number(v) })} options={DAYS} /></Row>}
         <Row title="Time" text="Uses this computer's clock. A missed run starts when SiteWatch next opens.">
-          <TimePicker value={s.wpTime} onChange={(v) => save({ wpTime: v })} />
+          <TimePicker value={s.wpTime} onChange={(v) => quiet({ wpTime: v })} />
         </Row>
       </div>
       <div className="rounded-xl bg-panel">
@@ -219,7 +220,7 @@ export default function WordPress({ wp, admin, notify }) {
         : tab === 'sites' && view === 'grid' && sites.length > 0
         ? <SiteCards sites={sites} checking={checking} progress={wp?.sites} admin={admin} onOpen={setOpenId} onEdit={setForm} onRemove={remove} notify={notify} />
         : (
-      <Card>
+      <Card key={tab} className="tab-in">
           {tab === 'sites' && <Sites sites={sites} checking={checking} progress={wp?.sites} admin={admin} onOpen={setOpenId} onEdit={setForm} onRemove={remove} onAdd={() => setForm({})} notify={notify} />}
           {tab === 'activity' && <Activity sites={sites || []} wp={wp} admin={admin} onClear={clearHistory} />}
           {tab === 'schedule' && <Schedule wp={wp} admin={admin} notify={notify} />}

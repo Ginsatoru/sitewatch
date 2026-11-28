@@ -119,7 +119,7 @@ class Team extends EventEmitter {
     if (this.abort) this.abort.abort();
     this.setConnected(false);
     if (!this.running) return;
-    this.reconnectTimer = setTimeout(() => this.connect(), Math.min(30000, 2000 * 2 ** this.retry++));
+    this.reconnectTimer = setTimeout(() => this.connect(), Math.min(10000, 1500 * 2 ** this.retry++));
   }
 
   handle(block) {

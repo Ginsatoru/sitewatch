@@ -15,13 +15,20 @@ export function duration(ms) {
   const m = Math.floor((s % 3600) / 60);
   if (d) return `${d}d ${h}h`;
   if (h) return `${h}h ${m}m`;
-  if (m) return `${m}m ${s % 60}s`;
+  if (m) return `${m}m`; // seconds only matter under a minute
   return `${s}s`;
 }
 
-export const dateTime = (ts) => (ts ? new Date(ts).toLocaleString(undefined, {
-  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit',
-}) : '');
+// Short and human: "4:44 PM" today, "Yesterday 4:44 PM", otherwise "28 Nov 4:44 PM"
+export function dateTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const day = (x) => new Date(x).toDateString();
+  if (day(ts) === day(Date.now())) return time;
+  if (day(ts) === day(Date.now() - 864e5)) return `Yesterday ${time}`;
+  return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${time}`;
+}
 
 export const responseTime = (ms) => (ms == null ? '-' : ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`);
 export const uptime = (u) => (u == null ? '-' : `${Number(u).toFixed(u === 100 || u === 0 ? 0 : 2)}%`);

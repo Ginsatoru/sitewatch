@@ -12,7 +12,7 @@ const NAV = [
   ['settings', 'Settings', Settings],
 ];
 
-export default function Sidebar({ page, onNavigate, status, wp, team, admin, update, onToggleAll }) {
+export default function Sidebar({ page, onNavigate, status, wp, team, admin, update, onToggleAll, onSignOut }) {
   // Badges only when something needs attention: sites down, updates waiting
   const badges = { incidents: status?.down, wordpress: wp?.updates };
   const paused = status?.pausedAll;
@@ -27,7 +27,7 @@ export default function Sidebar({ page, onNavigate, status, wp, team, admin, upd
       <nav className="relative flex flex-col gap-1">
         {/* Sliding active indicator: each row is 40px + 4px gap */}
         <span
-          className="absolute left-0 top-0 h-10 w-full rounded-full bg-raised transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute left-0 top-0 h-10 w-full rounded-full bg-raised transition-transform duration-[650ms] ease-[var(--spring)]"
           style={{ transform: `translateY(${NAV.findIndex(([id]) => id === page) * 44}px)` }}
         />
         {NAV.map(([id, label, Icon]) => {
@@ -76,7 +76,7 @@ export default function Sidebar({ page, onNavigate, status, wp, team, admin, upd
             {(team.me?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')}
           </div>
           <span className="flex-1" />
-          <button onClick={() => api.team.logout()} title="Sign out" aria-label="Sign out"
+          <button onClick={onSignOut} title="Sign out" aria-label="Sign out"
             className="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted transition-colors hover:bg-raised hover:text-fg">
             <LogOut size={14} />Sign out
           </button>

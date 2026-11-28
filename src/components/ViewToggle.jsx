@@ -11,10 +11,12 @@ export function useView(key, fallback = 'list') {
 
 export default function ViewToggle({ value, onChange }) {
   return (
-    <div className="inline-flex rounded-full bg-raised p-1">
+    <div className="relative inline-flex rounded-full bg-raised p-1">
+      <span className="absolute bottom-1 left-1 top-1 w-8 rounded-full bg-panel shadow-sm transition-transform duration-[600ms] ease-[var(--spring)]"
+        style={{ transform: `translateX(${value === 'grid' ? 32 : 0}px)` }} />
       {[['list', List, 'List view'], ['grid', LayoutGrid, 'Card view']].map(([id, Icon, label]) => (
         <button key={id} title={label} aria-label={label} onClick={() => onChange(id)}
-          className={`grid h-7 w-8 place-items-center rounded-full transition-colors ${value === id ? 'bg-panel text-fg shadow-sm' : 'text-muted hover:text-fg'}`}>
+          className={`relative grid h-7 w-8 place-items-center rounded-full transition-colors duration-300 ${value === id ? 'text-fg' : 'text-muted hover:text-fg'}`}>
           <Icon size={15} />
         </button>
       ))}
@@ -23,7 +25,7 @@ export default function ViewToggle({ value, onChange }) {
 }
 
 // Shared card grid and card shell (picture-style block on top, details and pill actions below)
-export const CardGrid = ({ children }) => <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">{children}</div>;
+export const CardGrid = ({ children }) => <div className="stagger grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">{children}</div>;
 
 // Card-shaped placeholders while data loads
 export const CardSkeletons = ({ count = 4 }) => (
@@ -41,7 +43,7 @@ export const CardSkeletons = ({ count = 4 }) => (
 
 export function ItemCard({ top, media, children, onClick }) {
   return (
-    <div onClick={onClick} className={`flex flex-col rounded-xl2 bg-card p-3 ${onClick ? 'cursor-pointer transition-colors hover:bg-raised/40' : ''}`}>
+    <div onClick={onClick} className={`flex flex-col rounded-xl2 bg-card p-3 ${onClick ? 'press-card cursor-pointer hover:bg-raised/40' : ''}`}>
       {media || <div className="rounded-xl bg-raised px-4 py-4">{top}</div>}
       <div className="flex flex-1 flex-col px-1 pb-1 pt-3">{children}</div>
     </div>

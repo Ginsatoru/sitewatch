@@ -1,6 +1,29 @@
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 
-export default function StatCard({ icon: Icon, value, label, note, highlight, tone, onOpen }) {
+// Numbers count to their new value with an ease-out, like iOS widgets
+function useCount(target) {
+  const [shown, setShown] = useState(0); // counts up from 0 when the card first appears
+  const from = useRef(shown);
+  useEffect(() => {
+    if (typeof target !== 'number') return undefined;
+    const start = performance.now();
+    const a = from.current;
+    let raf;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 700);
+      const v = a + (target - a) * (1 - Math.pow(1 - t, 4));
+      setShown(Math.round(v));
+      if (t < 1) raf = requestAnimationFrame(step); else from.current = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target]);
+  return typeof target === 'number' ? shown : target;
+}
+
+export default function StatCard({ icon: Icon, value: raw, label, note, highlight, tone, onOpen }) {
+  const value = useCount(raw);
   const base = highlight ? 'bg-brand text-white' : 'bg-card';
   const soft = highlight ? 'text-white' : 'text-muted';
   const ring = highlight ? 'bg-white/15 hover:bg-white/25' : 'bg-raised hover:bg-raised/70';
