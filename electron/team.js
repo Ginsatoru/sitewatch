@@ -2,10 +2,14 @@
 // The server checks the websites; this app shows the shared state and raises the alerts.
 const { EventEmitter } = require('node:events');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const db = require('./db');
 
 const SERVER = 'https://sitewatch.sandboxaaapos.com.au';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Last state from the server, saved on this PC so the app opens with data straight away
+const cacheFile = () => path.join(require('electron').app.getPath('userData'), 'state.json');
 
 // reader.read() with a deadline: the server pings every 25s, so silence means the stream is dead
 function readWithin(reader, ms) {
@@ -71,6 +75,9 @@ class Team extends EventEmitter {
     db.settings.set({ teamToken: '' });
     this.stop();
     this.state = null;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    fs.rm(cacheFile(), { force: true }, () => {});
     this.emit('change');
   }
 
@@ -78,7 +85,29 @@ class Team extends EventEmitter {
     if (!this.joined || this.running) return;
     this.running = true;
     this.retry = 0;
+    if (!this.state) this.loadCache();
     this.connect();
+  }
+
+  // Shows the saved state until the server sends fresh data
+  loadCache() {
+    try {
+      const s = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'));
+      if (s.summary) s.summary.checking = [];
+      this.state = s;
+      this.emit('change');
+    } catch { /* nothing saved yet */ }
+  }
+
+  // Writes at most every few seconds, through a temp file so a crash can't leave half a file
+  saveCache() {
+    if (this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      if (!this.state || !this.joined) return;
+      const f = cacheFile();
+      fs.writeFile(`${f}.tmp`, JSON.stringify(this.state), (err) => { if (!err && this.joined) fs.rename(`${f}.tmp`, f, () => {}); });
+    }, 3000);
   }
 
   stop() {
@@ -141,6 +170,7 @@ class Team extends EventEmitter {
         this.again = false;
         this.state = await this.api('GET', '/state');
         this.emit('change');
+        this.saveCache();
         if (this.again) await sleep(150);
       } while (this.again);
     } catch { /* offline: keep showing the last known state */ }

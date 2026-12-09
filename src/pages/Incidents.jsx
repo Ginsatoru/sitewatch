@@ -3,21 +3,25 @@ import { TriangleAlert } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import { Card, Empty, Select, SkeletonRows } from '../components/ui';
 import { api } from '../lib/api';
+import { cache } from '../lib/cache';
 import { dateTime, duration } from '../lib/format';
 import AckChip from '../components/team/AckChip';
 import ViewToggle, { useView, CardGrid, ItemCard, CardSkeletons, SiteLogo } from '../components/ViewToggle';
 
 
 export default function Incidents({ monitors, status, actions }) {
-  const [rows, setRows] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const [rows, setRows] = useState(() => cache.read('incidents') || []);
+  const [loaded, setLoaded] = useState(() => !!cache.read('incidents'));
   const [monitorId, setMonitorId] = useState('');
   const [state, setState] = useState('all');
   const [view, setView] = useView('incidents');
 
   // Reload whenever filters change or the engine reports new results
   useEffect(() => {
-    api.incidents.list({ monitorId: monitorId || null, status: state }).then((r) => { setRows(r); setLoaded(true); }).catch(() => setRows([]));
+    api.incidents.list({ monitorId: monitorId || null, status: state }).then((r) => {
+      setRows(r); setLoaded(true);
+      if (!monitorId && state === 'all') cache.write('incidents', r); // the view the page opens with
+    }).catch(() => { if (!loaded) setRows([]); });
   }, [monitorId, state, status]);
 
   return (

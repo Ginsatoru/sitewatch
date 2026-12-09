@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const db = require('./db');
 const team = require('./team');
+const logos = require('./logos');
 const wpStore = require('./wp/store');
 const { playSound, soundFor, listOutputs } = require('./notify');
 
@@ -120,7 +121,6 @@ function register({ onSettings, quitForUpdate = () => {} }) {
 
   handle('status:get', () => team.summary());
   handle('update:status', () => require('./updater').status);
-  handle('update:check', () => require('./updater').check());
   handle('update:install', () => { quitForUpdate(); require('./updater').install(); });
   handle('engine:pauseAll', () => send('POST', '/pause-all'));
   handle('engine:resumeAll', () => send('POST', '/resume-all'));
@@ -155,7 +155,7 @@ function register({ onSettings, quitForUpdate = () => {} }) {
   handle('team:removeUser', (uid) => send('DELETE', `/users/${id(uid)}`));
   handle('team:ack', ({ incidentId, status, note } = {}) => send('POST', `/incidents/${id(incidentId)}/ack`, { status, note }));
   handle('team:note', ({ incidentId, note } = {}) => send('POST', `/incidents/${id(incidentId)}/note`, { note }));
-  handle('team:logo', (url) => team.api('GET', `/logo?url=${encodeURIComponent(String(url || ''))}`));
+  handle('team:logo', (url) => logos.get(String(url || ''), (u) => team.api('GET', `/logo?url=${encodeURIComponent(u)}`)));
   handle('team:events', (incidentId) => team.api('GET', `/incidents/${id(incidentId)}/events`));
   // One-time copy of this PC's old local monitors to the team (URLs already shared are skipped)
   handle('team:import', async () => {

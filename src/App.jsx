@@ -14,6 +14,7 @@ import LoginModal from './components/team/LoginModal';
 import ConnectionBanner from './components/ConnectionBanner';
 import AckModal from './components/team/AckModal';
 import { api } from './lib/api';
+import { cache } from './lib/cache';
 
 const PAGES = { overview: Overview, monitors: Monitors, incidents: Incidents, wordpress: WordPress, team: Team, settings: Settings };
 
@@ -117,7 +118,7 @@ export default function App() {
   return (
     <div className={`flex h-full gap-3 p-3 ${leaving ? 'app-out' : 'app-in'}`}>
       <Sidebar page={page} onNavigate={setPage} status={status} wp={wp} team={team} admin={!!team?.admin} update={update} onToggleAll={toggleAll}
-        onSignOut={() => { setLeaving(true); setTimeout(() => api.team.logout().then(refresh).catch(() => setLeaving(false)), 400); }} />
+        onSignOut={() => { setLeaving(true); setTimeout(() => api.team.logout().then(() => { cache.clear(); refresh(); }).catch(() => setLeaving(false)), 400); }} />
 
       <main className="min-w-0 flex-1 overflow-y-auto rounded-xl2 bg-panel px-6 py-5">
         <ConnectionBanner joined={!!team?.joined} connected={!!team?.connected} />

@@ -9,6 +9,7 @@ import ActivityTable from '../components/wp/ActivityTable';
 import ViewToggle, { useView, CardGrid, ItemCard, SiteLogo, CardSkeletons } from '../components/ViewToggle';
 import Confirm from '../components/Confirm';
 import { api } from '../lib/api';
+import { cache } from '../lib/cache';
 import { timeAgo, host, dateTime } from '../lib/format';
 
 // Inactive plugins and themes don't count: they are never updated
@@ -107,11 +108,14 @@ function Sites({ sites, checking, progress = {}, admin, onOpen, onEdit, onRemove
 }
 
 function Activity({ sites, wp, admin, onClear }) {
-  const [jobs, setJobs] = useState(null); // null until the first load
+  const [jobs, setJobs] = useState(() => cache.read('wp:jobs')); // null until the first load
   const [siteId, setSiteId] = useState('');
   const [status, setStatus] = useState('');
   useEffect(() => {
-    api.wp.jobs({ siteId: siteId || null, status: status || null }).then(setJobs).catch(() => setJobs([]));
+    api.wp.jobs({ siteId: siteId || null, status: status || null }).then((r) => {
+      setJobs(r);
+      if (!siteId && !status) cache.write('wp:jobs', r); // the view the tab opens with
+    }).catch(() => setJobs((j) => j || []));
   }, [siteId, status, wp]);
   return (
     <>
@@ -171,12 +175,12 @@ function Schedule({ wp, admin, notify }) {
 export default function WordPress({ wp, admin, notify }) {
   const [tab, setTab] = useState('sites');
   const [view, setView] = useView('wordpress');
-  const [sites, setSites] = useState(null); // null until the first load
+  const [sites, setSites] = useState(() => cache.read('wp:sites')); // null until the first load
   const [form, setForm] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [confirm, setConfirm] = useState(null);
 
-  useEffect(() => { api.wp.sites().then(setSites).catch(() => {}); }, [wp]);
+  useEffect(() => { api.wp.sites().then((r) => { setSites(r); cache.write('wp:sites', r); }).catch(() => {}); }, [wp]);
 
   async function save(data) {
     if (form.id) await api.wp.update(form.id, data);
