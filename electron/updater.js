@@ -29,19 +29,27 @@ class Updater extends EventEmitter {
     this.timer = setInterval(() => this.check(), CHECK_EVERY);
   }
 
-  // Also used by the "Check for updates" button and when the window is opened
-  check() {
-    if (!this.au || ['downloading', 'ready'].includes(this.status.state)) return this.status;
-    if (this.lastCheck && Date.now() - this.lastCheck < 15000) return this.status; // avoid hammering GitHub
+  // Also used by the "Check for updates" button and when the window is opened.
+  // Resolves with the result so the button can show it.
+  async check() {
+    if (!this.au) return { ...this.status, state: 'dev' }; // dev runs have nothing to update
+    if (['downloading', 'ready'].includes(this.status.state)) return this.status;
+    if (this.running) return this.running; // a check is already under way: wait for it
+    if (this.lastCheck && Date.now() - this.lastCheck < 15000) return this.status; // checked a moment ago, avoid hammering GitHub
     this.lastCheck = Date.now();
     this.set({ state: 'checking', version: app.getVersion() });
-    this.au.checkForUpdates().catch(() => {});
-    return this.status;
+    const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out')), 30000));
+    this.running = Promise.race([this.au.checkForUpdates(), timeout])
+      .then(() => { if (this.status.state === 'checking') this.set({ state: 'latest', version: app.getVersion() }); })
+      .catch((err) => { if (this.status.state === 'checking') this.set({ state: 'error', version: app.getVersion(), error: err.message }); })
+      .then(() => this.status)
+      .finally(() => { this.running = null; });
+    return this.running;
   }
 
   set(status) {
     this.status = { ...status, current: app.getVersion() }; // version = the new release where relevant
-    this.emit('change', status);
+    this.emit('change', this.status);
   }
 
   install() {

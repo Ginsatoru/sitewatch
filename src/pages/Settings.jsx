@@ -68,10 +68,21 @@ const UPDATE_TEXT = {
   latest: 'You have the latest version',
   downloading: 'Downloading the new version',
   ready: 'New version ready, restart from the sidebar',
-  error: 'Could not check for updates',
+  error: 'Could not check for updates, try again shortly',
+  dev: 'Updates only work in the installed app',
 };
 
 export default function Settings({ settings: s, onSave, admin, update }) {
+  // The button always shows a short "Checking" spin, then the result (latest, downloading or error)
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState(null);
+  const checkNow = async () => {
+    setChecking(true);
+    const [r] = await Promise.all([api.update.check().catch(() => ({ state: 'error' })), new Promise((ok) => setTimeout(ok, 900))]);
+    setResult(r);
+    setChecking(false);
+  };
+  const shown = checking || update?.state === 'checking' ? 'checking' : result?.state === 'dev' ? 'dev' : update?.state;
   if (!s) return null;
   const set = (key) => (value) => onSave({ [key]: value });
 
@@ -105,8 +116,8 @@ export default function Settings({ settings: s, onSave, admin, update }) {
           </Group>
 
           <Group title="App">
-            <Row title={`SiteWatch ${update?.current || update?.version || ''}`} text={UPDATE_TEXT[update?.state] || 'Updates install automatically'}>
-              <Button icon={RefreshCw} busy={update?.state === 'checking'} disabled={['downloading', 'ready'].includes(update?.state)} onClick={() => api.update.check()}>Check for updates</Button>
+            <Row title={`SiteWatch ${update?.current || update?.version || ''}`} text={UPDATE_TEXT[shown] || 'Updates install automatically'}>
+              <Button icon={RefreshCw} busy={shown === 'checking'} disabled={shown === 'checking' || ['downloading', 'ready'].includes(update?.state)} onClick={checkNow}>Check for updates</Button>
             </Row>
           </Group>
         </div>
