@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('sitewatch', {
     login: call('team:login'),
     logout: call('team:logout'),
     password: call('team:password'),
+    avatar: call('team:avatar'),
+    setAvatar: call('team:setAvatar'),
     users: call('team:users'),
     addUser: call('team:addUser'),
     updateUser: call('team:updateUser'),

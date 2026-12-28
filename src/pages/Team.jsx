@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Users, Plus, Pencil, Trash2 } from 'lucide-react';
 import UserForm from '../components/team/UserForm';
 import AccountForm from '../components/team/AccountForm';
+import UserPhoto from '../components/team/UserPhoto';
 import Confirm from '../components/Confirm';
 import PageHeader from '../components/PageHeader';
 import { Card, Empty, Skeleton, Button, IconButton, SkeletonRows } from '../components/ui';
@@ -9,12 +10,10 @@ import ViewToggle, { useView } from '../components/ViewToggle';
 import { api } from '../lib/api';
 import { timeAgo } from '../lib/format';
 
-const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
-
-function Avatar({ name, online, size = 'h-16 w-16 text-xl', dot = 'h-3.5 w-3.5 ring-4 ring-card', tone = 'bg-panel' }) {
+function Avatar({ user, online, size = 'h-16 w-16 text-xl', dot = 'h-3.5 w-3.5 ring-4 ring-card', tone = 'bg-panel' }) {
   return (
     <div className={`relative grid shrink-0 place-items-center rounded-full font-semibold ${tone} ${size}`}>
-      {initials(name)}
+      <UserPhoto user={user} />
       {online != null && <span className={`absolute bottom-0 right-0 ${dot} rounded-full ${online ? 'bg-up' : 'bg-line'}`} />}
     </div>
   );
@@ -25,7 +24,7 @@ function MemberCard({ m, me, admin, onEdit, onAccount, onRemove }) {
   return (
     <div className="flex flex-col rounded-xl2 bg-card p-3">
       <div className="grid place-items-center rounded-xl bg-raised py-7">
-        <Avatar name={m.name} online={m.online} />
+        <Avatar user={m} online={m.online} />
       </div>
       <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
         <div className="flex items-center gap-2">
@@ -67,7 +66,7 @@ function MemberTable({ members, meId, admin, onEdit, onAccount, onRemove }) {
                 <tr key={m.id} className="border-b border-divider last:border-0">
                   <td className="td">
                     <span className="flex items-center gap-3">
-                      <Avatar name={m.name} online={m.online} size="h-8 w-8 text-xs" dot="h-2.5 w-2.5 ring-2 ring-card" />
+                      <Avatar user={m} online={m.online} size="h-8 w-8 text-xs" dot="h-2.5 w-2.5 ring-2 ring-card" />
                       <span className="font-medium">{m.name}</span>
                       {me && <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-medium">You</span>}
                     </span>

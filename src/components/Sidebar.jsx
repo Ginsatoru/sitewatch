@@ -1,6 +1,7 @@
 import { LayoutGrid, Globe, TriangleAlert, Blocks, Users, Settings, Pause, Play, LogOut, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
 import Logo from './Logo';
+import UserPhoto from './team/UserPhoto';
 import { Button } from './ui';
 
 const NAV = [
@@ -72,8 +73,8 @@ export default function Sidebar({ page, onNavigate, status, wp, team, admin, upd
 
       {team?.joined && (
         <div className="mt-3 flex items-center gap-2 px-2">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised text-[13px] font-semibold" title={team.me?.name}>
-            {(team.me?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')}
+          <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-raised text-[13px] font-semibold" title={team.me?.name}>
+            <UserPhoto user={team.me} />
           </div>
           <span className="flex-1" />
           <button onClick={onSignOut} title="Sign out" aria-label="Sign out"

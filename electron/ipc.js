@@ -149,6 +149,8 @@ function register({ onSettings, quitForUpdate = () => {} }) {
     return r;
   });
   handle('team:password', ({ current, password } = {}) => team.api('PUT', '/me', { current, password }));
+  handle('team:avatar', (uid) => team.api('GET', `/users/${id(uid)}/avatar`));
+  handle('team:setAvatar', (image) => send('PUT', '/me/avatar', { image: image || null }));
   // Accounts (the server only allows admins)
   handle('team:users', () => team.api('GET', '/users'));
   handle('team:addUser', (u) => send('POST', '/users', u));
