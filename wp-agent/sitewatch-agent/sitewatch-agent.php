@@ -2,14 +2,14 @@
 /**
  * Plugin Name: SiteWatch Agent
  * Description: Lets the SiteWatch desktop app check and safely update plugins and themes on this site.
- * Version: 1.0.5
+ * Version: 1.0.7
  * Author: AAAPOS
  * Author URI: https://aaapos.com
  * Requires PHP: 7.2
  */
 if (!defined('ABSPATH')) exit;
 require_once __DIR__ . '/lib.php';
-define('SWA_VERSION', '1.0.5');
+define('SWA_VERSION', '1.0.7');
 
 // ---- Setup: a random key is created on activation and shown on the settings page
 function swa_ensure_config($regenerate = false) {

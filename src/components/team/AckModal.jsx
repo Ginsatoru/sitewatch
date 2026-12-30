@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Modal from '../Modal';
 import { Button, Tabs } from '../ui';
+import SiteLog from './SiteLog';
 import { api } from '../../lib/api';
 import { dateTime, duration } from '../../lib/format';
 
@@ -13,9 +14,27 @@ export default function AckModal({ incident: i, onClose, notify }) {
   const [note, setNote] = useState(i.resolved_at ? '' : i.note || '');
   const [events, setEvents] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState('timeline');
+  const [log, setLog] = useState(null);
+  const [reading, setReading] = useState(false);
   const live = !i.resolved_at;
 
   useEffect(() => { api.team.events(i.id).then(setEvents).catch(() => setEvents([])); }, [i.id]);
+
+  // Shows the saved site log, or reads it from the website the first time
+  async function readLog() {
+    setReading(true);
+    try { setLog(await api.team.readLog(i.id)); } catch (err) { notify(err.message); }
+    setReading(false);
+  }
+  useEffect(() => {
+    api.team.log(i.id).then((l) => {
+      setLog(l);
+      if (!l?.linked) return;
+      setTab('log');
+      if (!l.fetched_at) readLog();
+    }).catch(() => {});
+  }, [i.id]);
 
   async function save() {
     setBusy(true);
@@ -31,7 +50,7 @@ export default function AckModal({ incident: i, onClose, notify }) {
   }
 
   return (
-    <Modal title={i.name} subtitle={`${i.resolved_at ? 'Was down' : 'Down'} for ${duration((i.resolved_at || Date.now()) - i.started_at)}, since ${dateTime(i.started_at)}`} onClose={onClose}>
+    <Modal title={i.name} subtitle={`${i.resolved_at ? 'Was down' : 'Down'} for ${duration((i.resolved_at || Date.now()) - i.started_at)}, since ${dateTime(i.started_at)}`} onClose={onClose} width="max-w-2xl">
       <div className="grid gap-4">
           {live && (
             <div>
@@ -49,8 +68,14 @@ export default function AckModal({ incident: i, onClose, notify }) {
           </div>
       </div>
       <div className="mt-5">
-        <span className="label">Timeline</span>
-        <ol className="max-h-48 space-y-2 overflow-y-auto rounded-xl bg-card p-3">
+        {log?.cause && (
+          <div className="mb-4 rounded-xl bg-down/10 px-3.5 py-3">
+            <p className="text-xs font-semibold text-down">Likely cause</p>
+            <p className="mt-0.5 break-words text-[13px]">{log.cause}</p>
+          </div>
+        )}
+        <div className="mb-2"><Tabs value={tab} onChange={setTab} tabs={[['log', 'Site log'], ['timeline', 'Timeline']]} /></div>
+        {tab === 'log' ? <SiteLog log={log} reading={reading} onRead={readLog} notify={notify} /> : <ol className="max-h-48 space-y-2 overflow-y-auto rounded-xl bg-card p-3">
           {events.map((e, n) => (
             <li key={n} className="flex gap-3 text-[13px]">
               <span className="w-32 shrink-0 whitespace-nowrap text-muted">{dateTime(e.ts)}</span>
@@ -58,7 +83,7 @@ export default function AckModal({ incident: i, onClose, notify }) {
             </li>
           ))}
           {!events.length && <li className="text-muted">Nothing yet</li>}
-        </ol>
+        </ol>}
       </div>
     </Modal>
   );

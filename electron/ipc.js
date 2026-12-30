@@ -160,6 +160,8 @@ function register({ onSettings, quitForUpdate = () => {} }) {
   handle('team:note', ({ incidentId, note } = {}) => send('POST', `/incidents/${id(incidentId)}/note`, { note }));
   handle('team:logo', (url) => logos.get(String(url || ''), (u) => team.api('GET', `/logo?url=${encodeURIComponent(u)}`)));
   handle('team:events', (incidentId) => team.api('GET', `/incidents/${id(incidentId)}/events`));
+  handle('team:log', (incidentId) => team.api('GET', `/incidents/${id(incidentId)}/log`));
+  handle('team:readLog', (incidentId) => team.api('POST', `/incidents/${id(incidentId)}/log`));
   // One-time copy of this PC's old local monitors to the team (URLs already shared are skipped)
   handle('team:import', async () => {
     const monitors = db.monitors.list().map(({ name, url, method, interval, timeout, expected }) => ({ name, url, method, interval, timeout, expected }));

@@ -46,6 +46,8 @@ contextBridge.exposeInMainWorld('sitewatch', {
     rename: call('team:rename'),
     ack: call('team:ack'),
     events: call('team:events'),
+    log: call('team:log'),
+    readLog: call('team:readLog'),
     logo: call('team:logo'),
     note: call('team:note'),
     import: call('team:import'),

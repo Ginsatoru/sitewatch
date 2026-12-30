@@ -375,3 +375,65 @@ function swa_clear_maintenance($root, $timeoutMin) {
   list($ok, $detail) = swa_health();
   return ['status' => $ok ? 'cleared' : 'cleared_unhealthy', 'message' => "Stale .maintenance removed. $detail", 'age' => $info['age']];
 }
+
+// ---- Error logs: only the entries written between $age and $end seconds ago, repeats grouped, secrets removed
+function swa_log_files() {
+  $root = swa_wp_root();
+  $content = swa_content_dir();
+  $files = [(string) ini_get('error_log'), "$root/error_log", "$root/php_errorlog", "$root/wp-admin/error_log", "$content/debug.log"];
+  $conf = is_file("$root/wp-config.php") ? "$root/wp-config.php" : dirname($root) . '/wp-config.php';
+  if (preg_match('/^\s*define\(\s*[\'"]WP_DEBUG_LOG[\'"]\s*,\s*[\'"]([^\'"]+)[\'"]/m', (string) @file_get_contents($conf), $m)) $files[] = $m[1];
+  $files = array_merge($files, glob("$content/uploads/wc-logs/fatal-errors-*.log") ?: []); // WooCommerce
+  $out = [];
+  foreach ($files as $f) {
+    if ($f !== '' && preg_match('#^(/|[A-Za-z]:)#', $f) && @is_file($f) && @is_readable($f)) $out[(string) realpath($f)] = true;
+  }
+  return array_keys($out);
+}
+
+function swa_log_clean($s) {
+  $s = preg_replace('/ CONTEXT: \{.*$/s', '', $s);
+  $s = preg_replace('/^(#\d+ .*?(?:\(\d+\)|\[internal function\]): [^(\n]*\().+\)$/m', '$1...)', $s); // call arguments can hold passwords
+  $s = preg_replace('/((?:pass(?:word|wd)?|pwd|secret|token|api_?key|authorization)[\'"]?\s*(?:=>|=|:)\s*)(?!YES|NO)[\'"]?[^\s\'",;&)]+/i', '$1***', $s);
+  $s = preg_replace('#(://[^/\s:@]+:)[^@\s/]+@#', '$1***@', $s);
+  $s = preg_replace('/[\w.+-]+@[\w-]+\.[\w.-]+/', '***', $s);
+  $s = trim(str_replace(rtrim(swa_wp_root(), '/') . '/', '', $s));
+  if (strlen($s) > 4000) $s = substr($s, 0, 4000) . "\n...";
+  return function_exists('mb_convert_encoding') ? mb_convert_encoding($s, 'UTF-8', 'UTF-8') : $s;
+}
+
+function swa_logs($age, $end = 0) {
+  $since = time() - max(60, min(30 * 86400, (int) $age));
+  $until = time() - max(0, (int) $end);
+  $files = swa_log_files();
+  $found = [];
+  foreach ($files as $file) {
+    if (filemtime($file) < $since) continue;
+    $size = filesize($file);
+    $text = (string) @file_get_contents($file, false, null, max(0, $size - 1048576)); // the last 1 MB
+    // An entry starts with a time stamp: "[30-Dec-2026 03:18:00 UTC] " or "2026-12-30T03:18:00+00:00 ". Lines without one belong to it.
+    $parts = preg_split('/^(?:\[(\d{2}-\w{3}-\d{4} \d{2}:\d{2}:\d{2}[^\]]*)\]|(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\S*)) /m', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+    $time = 0;
+    foreach ($parts ?: [] as $p) {
+      if (preg_match('/^\d{2}-\w{3}-\d{4} \d{2}:|^\d{4}-\d{2}-\d{2}T\d{2}:\S*$/', $p) && strlen($p) < 60) { $time = (int) strtotime($p); continue; }
+      $t = $time;
+      $time = 0;
+      if ($t < $since || $t > $until || preg_match('/^PHP (Notice|Deprecated|Strict)/', $p)) continue;
+      $level = preg_match('/^(PHP (Fatal|Parse|Recoverable|Core|Compile)|CRITICAL|EMERGENCY)|critical error/i', $p) ? 'fatal'
+        : (preg_match('/database error|Error establishing|allowed memory|maximum execution/i', $p) ? 'error' : (preg_match('/^PHP Warning/', $p) ? 'warning' : 'info'));
+      $p = swa_log_clean($p);
+      if ($p === '') continue;
+      $k = md5($p);
+      if (!isset($found[$k])) $found[$k] = ['level' => $level, 'text' => $p, 'count' => 0, 'first' => $t, 'last' => $t, 'file' => basename($file)];
+      $found[$k]['count']++;
+      $found[$k]['first'] = min($found[$k]['first'], $t);
+      $found[$k]['last'] = max($found[$k]['last'], $t);
+    }
+  }
+  // Keep the 100 most serious, then show them in the order they happened
+  $rank = ['fatal' => 0, 'error' => 1, 'warning' => 2, 'info' => 3];
+  usort($found, function ($a, $b) use ($rank) { return [$rank[$a['level']], $a['first']] <=> [$rank[$b['level']], $b['first']]; });
+  $found = array_slice($found, 0, 100);
+  usort($found, function ($a, $b) { return $a['first'] <=> $b['first']; });
+  return ['now' => time(), 'files' => count($files), 'entries' => $found];
+}

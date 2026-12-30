@@ -20,5 +20,7 @@ switch ($action) {
     swa_json(['pct' => swa_progress_get((string) ($in['job'] ?? ''))]);
   case 'clear-maintenance':
     swa_json(swa_clear_maintenance(swa_wp_root(), (int) ($in['timeout'] ?? 10)));
+  case 'logs':
+    swa_json(swa_logs((int) ($in['age'] ?? 600), (int) ($in['end'] ?? 0)));
 }
 swa_json(['error' => 'Unknown action'], 404);
